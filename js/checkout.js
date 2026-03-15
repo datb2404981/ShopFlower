@@ -54,6 +54,7 @@ document
       const hiddenInput = document.getElementById("delivery-time-value");
       if (hiddenInput) {
         hiddenInput.value = selectedValue;
+        saveCheckoutData();
       }
 
       document.getElementById("dropdownTimeButton").style.borderColor =
@@ -105,6 +106,7 @@ function renderList(data, listId, nextDropId, hiddenId) {
       const parentDrop = listUl.closest(".dropdown");
       parentDrop.querySelector(".selected-label").innerText = item.name;
       document.getElementById(hiddenId).value = item.code;
+      saveCheckoutData();
 
       // Xóa các lỗi
       clearDropdownError(hiddenId);
@@ -174,6 +176,8 @@ document.querySelectorAll('input[name="payment-method"]').forEach((radio) => {
     } else if (selectedId === "cod-pay") {
       document.getElementById("cod-detail").classList.remove("d-none");
     }
+
+    saveCheckoutData();
   });
 });
 
@@ -521,6 +525,8 @@ function showSuccessModal() {
 
   // Update lại UI badge
   updateHeaderBadge();
+
+  localStorage.removeItem("checkoutForm");
 }
 
 // Về giỏ hàng khi click nền mờ
@@ -599,3 +605,95 @@ previewCard();
 function removeCardAttached() {
   localStorage.removeItem("card");
 }
+
+// ===== LƯU DỮ LIỆU CHECKOUT =====
+function saveCheckoutData() {
+  const selectedPayment = document.querySelector(
+    'input[name="payment-method"]:checked',
+  );
+
+  const data = {
+    buyerName: document.getElementById("buyer-name")?.value || "",
+    buyerPhone: document.getElementById("buyer-phone")?.value || "",
+    buyerEmail: document.getElementById("buyer-email")?.value || "",
+    buyerAddress: document.getElementById("buyer-address")?.value || "",
+
+    buyerCity: document.getElementById("buyer-city-code")?.value || "",
+    buyerDistrict: document.getElementById("buyer-district-code")?.value || "",
+    buyerWard: document.getElementById("buyer-ward-code")?.value || "",
+
+    deliveryDate: document.getElementById("delivery-date")?.value || "",
+    deliveryTime: document.getElementById("delivery-time-value")?.value || "",
+    deliveryTimeText: document.getElementById("selected-time")?.innerText || "",
+
+    deliveryNote: document.getElementById("delivery-note")?.value || "",
+
+    paymentMethod: selectedPayment ? selectedPayment.id : "",
+
+    isGift: document.getElementById("isGift")?.checked || false,
+
+    recipientName: document.getElementById("recipient-name")?.value || "",
+    recipientPhone: document.getElementById("recipient-phone")?.value || "",
+    recipientAddress:
+      document.getElementById("recipient-address-detail")?.value || "",
+
+    recipientCity: document.getElementById("recipient-city-code")?.value || "",
+    recipientDistrict:
+      document.getElementById("recipient-district-code")?.value || "",
+    recipientWard: document.getElementById("recipient-ward-code")?.value || "",
+  };
+
+  localStorage.setItem("checkoutForm", JSON.stringify(data));
+}
+
+// ===== LOAD DỮ LIỆU CHECKOUT =====
+function loadCheckoutData() {
+  const data = JSON.parse(localStorage.getItem("checkoutForm"));
+  if (!data) return;
+
+  // INPUT
+  document.getElementById("buyer-name").value = data.buyerName || "";
+  document.getElementById("buyer-phone").value = data.buyerPhone || "";
+  document.getElementById("buyer-email").value = data.buyerEmail || "";
+  document.getElementById("buyer-address").value = data.buyerAddress || "";
+
+  document.getElementById("delivery-date").value = data.deliveryDate || "";
+  document.getElementById("delivery-note").value = data.deliveryNote || "";
+
+  // TIME DROPDOWN
+  if (data.deliveryTime) {
+    document.getElementById("delivery-time-value").value = data.deliveryTime;
+    document.getElementById("selected-time").innerText =
+      data.deliveryTimeText || "Đã chọn";
+  }
+
+  // PAYMENT METHOD
+  if (data.paymentMethod) {
+    const radio = document.getElementById(data.paymentMethod);
+    if (radio) {
+      radio.checked = true;
+      radio.dispatchEvent(new Event("change"));
+    }
+  }
+
+  // CHECKBOX QUÀ TẶNG
+  const isGift = document.getElementById("isGift");
+  isGift.checked = data.isGift;
+
+  if (data.isGift) {
+    document.getElementById("recipient-form").classList.remove("d-none");
+  }
+
+  document.getElementById("recipient-name").value = data.recipientName || "";
+  document.getElementById("recipient-phone").value = data.recipientPhone || "";
+  document.getElementById("recipient-address-detail").value =
+    data.recipientAddress || "";
+}
+
+document
+  .querySelectorAll("#main-checkout-form input, #main-checkout-form textarea")
+  .forEach((input) => {
+    input.addEventListener("input", saveCheckoutData);
+    input.addEventListener("change", saveCheckoutData);
+  });
+document.addEventListener("DOMContentLoaded", loadCheckoutData);
